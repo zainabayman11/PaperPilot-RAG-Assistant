@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaperPilot — Research Paper RAG Assistant</title>
+  <style>
+    :root {
+      --bg: #f4f6fb; --card: #ffffff; --border: #e6e8ee;
+      --text: #1f2937; --muted: #6b7280;
+      --accent: #4f46e5; --accent-soft: #eef2ff; --accent-2: #0ea5e9;
+      --green: #059669; --green-soft: #ecfdf5; --amber: #b45309;
+      --shadow: 0 1px 3px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 60%, #0ea5e9 100%);
+      color: #fff; padding: 30px 20px; text-align: center;
+    }
+    header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+    header p { margin: 6px 0 0; opacity: .9; font-size: 14px; }
+    .wrap { max-width: 880px; margin: -18px auto 40px; padding: 0 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 12px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .08em; font-weight: 600;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; font-weight: 600; font-size: 14px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type=text] {
+      flex: 1; min-width: 200px; padding: 11px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 14px;
+    }
+    input[type=text]:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    select {
+      padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 14px;
+    }
+    select:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+    button {
+      padding: 11px 20px; border: none; border-radius: 10px; cursor: pointer;
+      background: var(--accent); color: #fff; font-weight: 600; font-size: 14px;
+      transition: filter .15s, transform .05s;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .control-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+    .control-row label { color: var(--muted); font-size: 13px; min-width: 64px; }
+    .hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+    .hint.warn { color: var(--amber); }
+    .lib-item {
+      font-size: 13.5px; padding: 9px 11px; margin-top: 7px; border-radius: 9px;
+      border: 1px solid var(--border); background: #fafbff; cursor: pointer;
+      transition: background .12s, border-color .12s;
+    }
+    .lib-item:hover { background: var(--accent-soft); border-color: #c7d2fe; }
+    .badge {
+      display: inline-block; font-family: ui-monospace, monospace; font-size: 11.5px;
+      color: var(--accent); background: var(--accent-soft); border: 1px solid #dfe3ff;
+      padding: 2px 8px; border-radius: 999px; margin-right: 8px;
+    }
+    .badge-soft {
+      font-size: 11.5px; color: var(--green); background: var(--green-soft);
+      border: 1px solid #b7f0d8; padding: 2px 9px; border-radius: 999px; font-weight: 600;
+    }
+    /* Answer */
+    #answerCard { display: none; }
+    #answer { font-size: 15.5px; white-space: pre-wrap; color: #111827; }
+    .sources { margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 12px; }
+    .src-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em; }
+    .source {
+      font-size: 13px; color: #374151; padding: 8px 11px; margin-top: 7px; border-radius: 9px;
+      background: #fafbff; border: 1px solid var(--border); cursor: pointer;
+      transition: background .12s, border-color .12s;
+    }
+    .source:hover { background: var(--accent-soft); border-color: #c7d2fe; }
+    /* Loader */
+    .loading { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; padding: 6px 0; }
+    .loader {
+      width: 26px; height: 26px; border: 3px solid #e6e8ee;
+      border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status { font-size: 12.5px; margin-top: 8px; }
+    .status.ok { color: var(--green); } .status.err { color: #dc2626; }
+    /* PDF viewer */
+    #pdfCard { display: none; }
+    #pdfFrame { width: 100%; height: 640px; border: 1px solid var(--border); border-radius: 10px; }
+    a.link { color: var(--accent); text-decoration: none; font-size: 13px; }
+    a.link:hover { text-decoration: underline; }
+    code { background: #f3f4f6; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+    input[type=file] { font-size: 13px; color: var(--muted); }
+    input[type=range] { accent-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📄 PaperPilot</h1>
+    <p>Citation-grounded RAG assistant for research papers · 4 engines · section & paper filters</p>
+  </header>
+
+  <div class="wrap">
+    <!-- Ask -->
+    <div class="card">
+      <h2>❓ Ask a question</h2>
+      <div class="row">
+        <input id="questionInput" type="text" placeholder="What is a small language model?"
+               onkeydown="if(event.key==='Enter') ask()" />
+        <button id="askBtn" onclick="ask()">Ask</button>
+      </div>
+
+      <div class="control-row">
+        <label>Engine</label>
+        <select id="engineSelect" onchange="onEngineChange()">
+          <option value="langchain">🔗 LangChain (basic)</option>
+          <option value="advanced">🚀 Advanced (parent-child + re-rank)</option>
+          <option value="llamaindex">🦙 LlamaIndex</option>
+          <option value="summary">📋 Summary index</option>
+        </select>
+      </div>
+      <div id="filterNote" class="hint warn" style="display:none">⚠️ Section / Paper filters apply to the <b>LangChain</b> engine only.</div>
+
+      <div class="control-row">
+        <label>Section</label>
+        <select id="sectionSelect">
+          <option value="">All sections</option>
+          <option>Abstract</option><option>Introduction</option><option>Related Work</option>
+          <option>Method</option><option>Experiments</option><option>Results</option>
+          <option>Discussion</option><option>Limitations</option><option>Conclusion</option>
+          <option>Caption</option>
+        </select>
+        <label style="min-width:auto">Paper</label>
+        <select id="paperSelect"><option value="">All papers</option></select>
+        <label style="min-width:auto">Year</label>
+        <select id="yearSelect">
+          <option value="">All</option>
+          <option>2023</option><option>2024</option><option>2025</option><option>2026</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <label>top-k</label>
+        <input id="kSlider" type="range" min="1" max="15" value="8"
+               oninput="document.getElementById('kVal').innerText=this.value" />
+        <span class="badge" id="kVal">8</span>
+      </div>
+    </div>
+
+    <!-- Answer -->
+    <div class="card" id="answerCard">
+      <div class="card-head">
+        <span>✅ Answer</span>
+        <span class="badge-soft" id="engineBadge"></span>
+      </div>
+      <div id="answer"></div>
+      <div class="sources" id="sources" style="display:none"></div>
+    </div>
+
+    <!-- PDF viewer (opens in-page) -->
+    <div class="card" id="pdfCard">
+      <div class="card-head">
+        <span>📄 <span id="pdfTitle"></span></span>
+        <span>
+          <a id="pdfOpenTab" class="link" target="_blank">open in new tab ↗</a>
+          &nbsp;·&nbsp;
+          <a href="#" class="link" onclick="document.getElementById('pdfCard').style.display='none';return false;">close ✕</a>
+        </span>
+      </div>
+      <iframe id="pdfFrame" title="PDF viewer"></iframe>
+    </div>
+
+    <!-- Add a paper -->
+    <div class="card">
+      <h2>📥 Add a paper</h2>
+      <div class="row">
+        <input id="arxivInput" type="text" placeholder="arXiv ID or URL, e.g. 1706.03762" />
+        <button id="ingestBtn" onclick="ingest()">Ingest</button>
+      </div>
+      <div id="ingestStatus" class="status"></div>
+      <div class="hint" style="text-align:center; margin:12px 0 8px;">— or upload files —</div>
+      <div class="row">
+        <input id="fileInput" type="file" multiple accept=".pdf,.docx,.txt" style="flex:1;" />
+        <button id="uploadBtn" onclick="uploadFiles()">Upload &amp; Ingest</button>
+      </div>
+      <div id="uploadStatus" class="status"></div>
+      <div class="hint">💡 Ingest a whole folder via CLI:
+        <code>python -m scripts.ingest_folder "D:/path/to/papers"</code></div>
+    </div>
+
+    <!-- Library -->
+    <div class="card">
+      <h2>📚 Library <span class="hint" style="text-transform:none">(click a paper to view it)</span></h2>
+      <div id="library" class="hint">Loading…</div>
+    </div>
+  </div>
+
+  <script>
+    // ---- open a PDF inside the page ----
+    function openPdf(file) {
+      if (!file) return;
+      const url = '/pdf/' + encodeURIComponent(file);
+      document.getElementById('pdfFrame').src = url;
+      document.getElementById('pdfTitle').innerText = file;
+      document.getElementById('pdfOpenTab').href = url;
+      const card = document.getElementById('pdfCard');
+      card.style.display = 'block';
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    // delegated click for anything with data-pdf
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-pdf]');
+      if (el) { e.preventDefault(); openPdf(decodeURIComponent(el.getAttribute('data-pdf'))); }
+    });
+
+    async function loadLibrary() {
+      try {
+        const res = await fetch('/papers');
+        const data = await res.json();
+        const el = document.getElementById('library');
+        if (!data.papers.length) { el.innerHTML = 'No papers ingested yet.'; }
+        else {
+          el.innerHTML = data.papers.map(p =>
+            `<div class="lib-item" data-pdf="${encodeURIComponent(p.source || '')}">
+               <span class="badge">${p.arxiv_id}</span>${p.title} · ${p.chunks} chunks</div>`
+          ).join('');
+        }
+        const sel = document.getElementById('paperSelect');
+        sel.innerHTML = '<option value="">All papers</option>' +
+          data.papers.map(p => `<option value="${p.arxiv_id}">${(p.title || p.arxiv_id).slice(0,55)}</option>`).join('');
+      } catch (e) { document.getElementById('library').innerText = 'Could not load library.'; }
+    }
+
+    async function ingest() {
+      const val = document.getElementById('arxivInput').value.trim();
+      if (!val) return;
+      const btn = document.getElementById('ingestBtn'), status = document.getElementById('ingestStatus');
+      btn.disabled = true; status.className = 'status'; status.innerHTML = '⏳ Fetching + indexing…';
+      try {
+        const res = await fetch('/ingest', { method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ arxiv_ids: [val] }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Ingest failed');
+        const r = data.ingested[0];
+        status.className = 'status ok'; status.innerText = `✅ Ingested ${r.chunks} chunks: ${r.title || r.source}`;
+        document.getElementById('arxivInput').value = ''; loadLibrary();
+      } catch (e) { status.className = 'status err'; status.innerText = '❌ ' + e.message; }
+      finally { btn.disabled = false; }
+    }
+
+    async function uploadFiles() {
+      const input = document.getElementById('fileInput');
+      if (!input.files.length) return;
+      const btn = document.getElementById('uploadBtn'), status = document.getElementById('uploadStatus');
+      btn.disabled = true; status.className = 'status'; status.innerHTML = '⏳ Uploading + indexing…';
+      const fd = new FormData();
+      for (const f of input.files) fd.append('files', f);
+      try {
+        const res = await fetch('/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+        const total = data.ingested.reduce((s, r) => s + r.chunks, 0);
+        status.className = 'status ok'; status.innerText = `✅ Ingested ${data.ingested.length} file(s), ${total} chunks`;
+        input.value = ''; loadLibrary();
+      } catch (e) { status.className = 'status err'; status.innerText = '❌ ' + e.message; }
+      finally { btn.disabled = false; }
+    }
+
+    async function ask() {
+      const q = document.getElementById('questionInput').value.trim();
+      if (!q) return;
+      const btn = document.getElementById('askBtn');
+      const card = document.getElementById('answerCard');
+      const answerEl = document.getElementById('answer');
+      const sourcesEl = document.getElementById('sources');
+      const badge = document.getElementById('engineBadge');
+      const k = parseInt(document.getElementById('kSlider').value, 10);
+      const engine = document.getElementById('engineSelect').value;
+      const paper = document.getElementById('paperSelect').value;
+      const section = document.getElementById('sectionSelect').value;
+      const year = document.getElementById('yearSelect').value;
+
+      btn.disabled = true; card.style.display = 'block'; badge.innerText = '';
+      sourcesEl.style.display = 'none'; sourcesEl.innerHTML = '';
+      answerEl.innerHTML = '<div class="loading"><div class="loader"></div>'
+        + '<div>Generating answer…<br><span style="font-size:12px">first query loads the model (~30s)</span></div></div>';
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      try {
+        const res = await fetch('/ask', { method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ question: q, top_k: k, engine, paper: paper || null, section: section || null, year: year ? parseInt(year) : null }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Ask failed');
+
+        answerEl.innerText = data.answer;
+        badge.innerText = 'via ' + (data.framework || engine);
+
+        const refused = data.answer.toLowerCase().includes("don't have enough information");
+        if (refused) {
+          // out-of-scope -> show a helper hint, and DO NOT show (irrelevant) sources
+          answerEl.innerHTML += '<div class="hint warn" style="margin-top:10px;">💡 Try a specific paper, the <b>Advanced</b> engine, or a higher top-k.</div>';
+          sourcesEl.style.display = 'none';
+        } else if (data.sources && data.sources.length) {
+          sourcesEl.style.display = 'block';
+          sourcesEl.innerHTML = `<div class="src-title">Sources · ${data.retrieved_chunks} chunks · via ${data.framework || engine}</div>` +
+            data.sources.map(s => {
+              const sec = s.section ? ` · ${s.section}` : '';
+              const lbl = `<span class="badge">${s.arxiv_id || '?'}</span>p.${s.page ?? '?'}${sec} · ${s.title || s.source || ''}`;
+              return s.source
+                ? `<div class="source" data-pdf="${encodeURIComponent(s.source)}">📄 ${lbl}</div>`
+                : `<div class="source">${lbl}</div>`;
+            }).join('');
+        }
+      } catch (e) { answerEl.innerText = '❌ ' + e.message; }
+      finally { btn.disabled = false; }
+    }
+
+    function onEngineChange() {
+      const isLC = document.getElementById('engineSelect').value === 'langchain';
+      document.getElementById('sectionSelect').disabled = !isLC;
+      document.getElementById('paperSelect').disabled = !isLC;
+      document.getElementById('yearSelect').disabled = !isLC;
+      document.getElementById('filterNote').style.display = isLC ? 'none' : 'block';
+    }
+
+    loadLibrary();
+    onEngineChange();
+  </script>
+</body>
+</html>

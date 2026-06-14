@@ -1,0 +1,32 @@
+[
+  {
+    "question": "What architectural patterns does the paper explore for small language models, such as modular decomposition and memory externalization?",
+    "expected_source": "Architectural_Patterns_of_Small_Language",
+    "expected_answer_contains": ["modular decomposition", "memory externalization"]
+  },
+  {
+    "question": "According to the systematic review, which positional encoding method is most common in small language models?",
+    "expected_source": "BDCC-09-00189-v3",
+    "expected_answer_contains": ["RoPE"]
+  },
+  {
+    "question": "How many studies were included in the systematic literature review of small language models?",
+    "expected_source": "BDCC-09-00189-v3",
+    "expected_answer_contains": ["70"]
+  },
+  {
+    "question": "What does the cost metric CPS stand for in the small language model agentic systems survey?",
+    "expected_source": "arXiv_Small_Language_Models_are_the_Future_of_Agentic_AI_202",
+    "expected_answer_contains": ["Cost per Successful"]
+  },
+  {
+    "question": "What dimensions does the small language model benchmarking framework measure besides accuracy?",
+    "expected_source": "Evaluation-and-Benchmarking-of-Small-Language-Models-for-Age",
+    "expected_answer_contains": ["robustness"]
+  },
+  {
+    "question": "What is the best recipe for Egyptian koshary?",
+    "expected_source": "NONE",
+    "expected_answer_contains": ["don't have enough information"]
+  }
+]

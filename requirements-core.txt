@@ -1,0 +1,39 @@
+# ============================================================
+#  LEAN install — LangChain RAG stack ONLY (no LlamaIndex).
+#  Use this for a fast setup. Everything in the app runs with
+#  this file; only scripts/compare.py needs the LlamaIndex
+#  packages from the full requirements.txt.
+#
+#  Install:  pip install -r requirements-core.txt
+# ============================================================
+
+# ----- Core LangChain -----
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-community>=0.3.0
+langchain-text-splitters>=0.3.0
+
+# ----- LLM provider (Groq only — others are imported lazily) -----
+langchain-groq>=0.2.0
+
+# ----- Embeddings (free, local) -----
+langchain-huggingface>=0.1.0
+sentence-transformers>=3.0.0
+
+# ----- Vector DB -----
+langchain-chroma>=0.1.4
+chromadb>=0.5.0
+
+# ----- Documents (PDF / DOCX / TXT) + arXiv -----
+pypdf>=4.0.0
+docx2txt>=0.8
+arxiv>=2.1.0
+
+# ----- API -----
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+python-dotenv>=1.0.0
+requests>=2.31.0
